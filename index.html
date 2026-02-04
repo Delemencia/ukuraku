@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Le Ukuraku</title>
+    <style>
+        :root { --cursor-url: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABgAAAAYBAMAAAASW9suAAAALVBMVEUAAAD/mTP/mTP/mTP/mTP/mTP/mTP/mTP/mTP/mTP/mTP/mTP/mTP/mTP/mTP/f0Y7AAAAEnRSTlMAgP9/f39/f39/f39/f39/f3+A679RAAAAb0lEQVQY02NABwwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0NDS0NDQwNDS0N7QEAMAs99S678mIAAAAASUVORK5CYII='); }
+        * { cursor: var(--cursor-url), auto !important; }
+        body { margin: 0; overflow: hidden; background-color: #222; background-size: cover; background-position: center; height: 100vh; width: 100vw; font-family: 'Tahoma', sans-serif; }
+        #taskbar { position: absolute; bottom: 0; left: 0; width: 100%; height: 40px; background: linear-gradient(to bottom, #000000, #ffffff); border-top: 1px solid #555; display: flex; align-items: center; padding: 0 10px; z-index: 1000; gap: 10px; }
+        #system-tray { margin-left: auto; display: flex; align-items: center; gap: 10px; color: white; font-size: 12px; font-weight: bold; padding-right: 20px; }
+        .win-btn { width: 16px; height: 14px; font-size: 9px; border: 1px solid #fff; background: #c0c0c0; font-weight: bold; }
+        .task-icon { display: none; padding: 5px 15px; background: rgba(255, 255, 255, 0.2); border: 1px solid white; color: white; font-size: 11px; border-radius: 4px; }
+        .window { display: none; position: absolute; background: #c0c0c0; border: 2px outset #fff; box-shadow: 2px 2px 15px rgba(0,0,0,0.5); }
+        .win-header { background: #000080; color: white; padding: 3px 5px; display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: bold; cursor: move; }
+        .nile-content { background: white; border: 2px inset #fff; height: calc(100% - 45px); display: flex; padding: 10px; gap: 20px; flex-wrap: wrap; overflow-y: auto; }
+        .item-box { text-align: center; width: 70px; font-size: 11px; }
+        .folder-icon { width: 32px; height: 32px; background: #ffd700; margin: 0 auto; border: 1px solid #b8860b; }
+        .file-icon { width: 32px; height: 32px; background: #eee; margin: 0 auto; border: 1px solid #888; }
+        #context-menu, #nile-context { display: none; position: absolute; background: #f0f0f0; border: 1px solid #555; z-index: 2000; font-size: 12px; padding: 5px 0; }
+        .ctx-item { padding: 5px 20px; color: black; cursor: pointer; }
+        .ctx-item:hover { background: #000080; color: white; }
+    </style>
+</head>
+<body>
+
+    <input type="file" id="wallpaper-input" accept="image/*" style="display: none;">
+    <input type="file" id="music-input" accept="audio/*" style="display: none;">
+    <input type="file" id="cursor-input" accept=".ico,.png,.cur" style="display: none;">
+
+    <div id="context-menu">
+        <div class="ctx-item" onclick="document.getElementById('wallpaper-input').click()">Change Wallpaper</div>
+        <div class="ctx-item" onclick="document.getElementById('cursor-input').click()">Change Cursor (.ico/.cur)</div>
+    </div>
+
+    <div id="nile-context">
+        <div class="ctx-item" onclick="createNewFile()">New Text Document</div>
+    </div>
+
+    <div id="start-menu" style="display: none; position: absolute; bottom: 40px; left: 0; width: 200px; background: #c0c0c0; border: 2px outset #fff; z-index: 100;">
+        <div style="background: #808080; color: white; padding: 5px; font-weight: bold; writing-mode: vertical-lr; transform: rotate(180deg); position: absolute; height: 100%; left: 0; top: 0;">Ukuraku 98</div>
+        <div style="margin-left: 30px;">
+            <div class="ctx-item" onclick="openWin('browser-window', 'task-browser')">Web Browser</div>
+            <div class="ctx-item" onclick="openWin('paint-window', 'task-paint')">Paint</div>
+            <div class="ctx-item" onclick="openWin('editor-window', 'task-editor')">HTML Editor</div>
+            <div class="ctx-item" onclick="openWin('nile-window', 'task-nile')">Nile Explorer</div>
+            <div class="ctx-item" onclick="openWin('music-window', 'task-music')">Music Player</div>
+            <div class="ctx-item" onclick="openWin('notes-window', 'task-notes')">Notes</div>
+            <hr>
+            <div class="ctx-item" onclick="location.reload()">Restart</div>
+        </div>
+    </div>
+
+    <div id="browser-window" class="window" style="top: 20px; left: 20px; width: 90vw; height: 80vh; z-index: 95;">
+        <div class="win-header" id="browser-header">
+            <span>Web Browser</span>
+            <button class="win-btn" onclick="toggleDisplay('browser-window')">_</button>
+        </div>
+        <iframe src="https://www.google.com/custom?q=" style="width: 100%; height: calc(100% - 25px); border: none; background: white;"></iframe>
+    </div>
+
+    <div id="music-window" class="window" style="top: 150px; left: 150px; width: 300px; height: 120px; z-index: 90;">
+        <div class="win-header" id="music-header"><span>Music Player</span><button class="win-btn" onclick="toggleDisplay('music-window')">_</button></div>
+        <div style="padding: 10px; text-align: center;">
+            <audio id="audio-player" controls style="width: 100%; height: 30px;"></audio>
+            <button onclick="document.getElementById('music-input').click()" style="margin-top: 5px; font-size: 10px;">Load File</button>
+        </div>
+    </div>
+
+    <div id="nile-window" class="window" style="top: 100px; left: 100px; width: 500px; height: 350px; z-index: 70;">
+        <div class="win-header" id="nile-header">
+            <span id="nile-title">Nile Explorer - C:\</span>
+            <button class="win-btn" onclick="toggleDisplay('nile-window')">_</button>
+        </div>
+        <div style="background: #eee; padding: 2px 5px; font-size: 11px; border-bottom: 1px solid #888;"><span onclick="renderNile('root')" style="text-decoration: underline; cursor:pointer;">Back to C:</span></div>
+        <div id="nile-view" class="nile-content"></div>
+    </div>
+
+    <div id="notes-window" class="window" style="top: 120px; left: 120px; width: 400px; height: 300px; z-index: 80;">
+        <div class="win-header" id="notes-header"><span>Notes</span><button class="win-btn" onclick="toggleDisplay('notes-window')">_</button></div>
+        <textarea id="notes-area" style="width: 100%; height: calc(100% - 25px); border: none; resize: none; padding: 10px; outline: none;"></textarea>
+    </div>
+
+    <div id="paint-window" class="window" style="top: 0; left: 0; width: 100vw; height: calc(100vh - 40px); z-index: 60;">
+        <div class="win-header" id="paint-header"><span>Paint</span><button class="win-btn" onclick="toggleDisplay('paint-window')">_</button></div>
+        <iframe src="https://delemencia.github.io/pint/" style="width: 100%; height: calc(100% - 25px); border: none;"></iframe>
+    </div>
+
+    <div id="editor-window" class="window" style="top: 0; left: 0; width: 100vw; height: calc(100vh - 40px); z-index: 50;">
+        <div class="win-header" id="editor-header"><span>HTML Editor</span><button class="win-btn" onclick="toggleDisplay('editor-window')">_</button></div>
+        <iframe src="https://delemencia.github.io/Vhrome.github.io" style="width: 100%; height: calc(100% - 25px); border: none;"></iframe>
+    </div>
+
+    <div id="taskbar">
+        <div onclick="toggleMenu()" style="width: 30px; height: 30px; background: radial-gradient(circle, #4db8ff, #005a9c); border: 2px solid white; border-radius: 50%; display: flex; justify-content: center; align-items: center; color: white; font-weight: bold; box-shadow: 0 0 5px #4db8ff;">P</div>
+        <div id="task-browser" class="task-icon" onclick="toggleDisplay('browser-window')">Browser</div>
+        <div id="task-paint" class="task-icon" onclick="toggleDisplay('paint-window')">Paint</div>
+        <div id="task-editor" class="task-icon" onclick="toggleDisplay('editor-window')">Editor</div>
+        <div id="task-nile" class="task-icon" onclick="toggleDisplay('nile-window')">Nile</div>
+        <div id="task-music" class="task-icon" onclick="toggleDisplay('music-window')">Music</div>
+        <div id="task-notes" class="task-icon" onclick="toggleDisplay('notes-window')">Notes</div>
+        
+        <div id="system-tray">
+            <span style="font-size: 10px;">VOL</span>
+            <input type="range" min="0" max="1" step="0.1" style="width: 50px; height: 5px;" oninput="document.getElementById('audio-player').volume = this.value">
+            <div id="clock"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentFolder = 'root';
+        const nileData = JSON.parse(localStorage.getItem('nileData')) || { "root": [{ name: "Windows", type: "folder" }, { name: "Documents", type: "folder" }], "Windows": [], "Documents": [] };
+
+        function renderNile(folderName) {
+            currentFolder = folderName;
+            const view = document.getElementById('nile-view');
+            const title = document.getElementById('nile-title');
+            view.innerHTML = '';
+            title.textContent = `Nile Explorer - C:\\${folderName === 'root' ? '' : folderName}`;
+            (nileData[folderName] || []).forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'item-box';
+                div.innerHTML = `<div class="${item.type === 'folder' ? 'folder-icon' : 'file-icon'}"></div>${item.name}`;
+                div.onclick = () => { if (item.type === 'folder') renderNile(item.name); else if (item.name.endsWith('.txt')) openWin('notes-window', 'task-notes'); };
+                view.appendChild(div);
+            });
+        }
+
+        function createNewFile() {
+            const name = prompt("File name:", "file.txt");
+            if (name) { nileData[currentFolder].push({ name, type: 'file' }); localStorage.setItem('nileData', JSON.stringify(nileData)); renderNile(currentFolder); }
+        }
+
+        function makeDraggable(win, header) {
+            let isDragging = false, ox, oy;
+            header.onmousedown = (e) => { isDragging = true; ox = e.clientX - win.offsetLeft; oy = e.clientY - win.offsetTop; win.style.zIndex = 200; };
+            document.onmousemove = (e) => { if (isDragging) { win.style.left = (e.clientX - ox) + "px"; win.style.top = (e.clientY - oy) + "px"; } };
+            document.onmouseup = () => isDragging = false;
+        }
+
+        document.getElementById('music-input').onchange = (e) => { document.getElementById('audio-player').src = URL.createObjectURL(e.target.files[0]); };
+        document.getElementById('cursor-input').onchange = (e) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => { document.documentElement.style.setProperty('--cursor-url', `url(${ev.target.result})`); localStorage.setItem('customCursor', ev.target.result); };
+            reader.readAsDataURL(e.target.files[0]);
+        };
+
+        const savedCursor = localStorage.getItem('customCursor');
+        if (savedCursor) document.documentElement.style.setProperty('--cursor-url', `url(${savedCursor})`);
+        const savedWall = localStorage.getItem('wallpaper');
+        if (savedWall) document.body.style.backgroundImage = `url('${savedWall}')`;
+        const savedNotes = localStorage.getItem('notes');
+        if (savedNotes) document.getElementById('notes-area').value = savedNotes;
+        document.getElementById('notes-area').oninput = (e) => localStorage.setItem('notes', e.target.value);
+
+        function updateClock() { document.getElementById('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+        setInterval(updateClock, 1000); updateClock();
+
+        function toggleMenu() { let m = document.getElementById('start-menu'); m.style.display = (m.style.display === "none") ? "block" : "none"; }
+        function openWin(w, t) { document.getElementById(w).style.display = 'block'; document.getElementById(t).style.display = 'block'; if (document.getElementById('start-menu').style.display === 'block') toggleMenu(); }
+        function toggleDisplay(id) { let w = document.getElementById(id); w.style.display = (w.style.display === "none") ? "block" : "none"; }
+
+        window.oncontextmenu = (e) => {
+            e.preventDefault();
+            let m = (e.target.closest('#nile-view')) ? document.getElementById("nile-context") : document.getElementById("context-menu");
+            document.getElementById("context-menu").style.display = "none";
+            document.getElementById("nile-context").style.display = "none";
+            m.style.display = "block"; m.style.left = e.pageX + "px"; m.style.top = e.pageY + "px";
+        };
+        window.onclick = () => { document.getElementById("context-menu").style.display = "none"; document.getElementById("nile-context").style.display = "none"; };
+
+        document.getElementById('wallpaper-input').onchange = (e) => {
+            const reader = new FileReader();
+            reader.onload = (ev) => { document.body.style.backgroundImage = `url('${ev.target.result}')`; localStorage.setItem('wallpaper', ev.target.result); };
+            reader.readAsDataURL(e.target.files[0]);
+        };
+
+        renderNile('root');
+        makeDraggable(document.getElementById("nile-window"), document.getElementById("nile-header"));
+        makeDraggable(document.getElementById("notes-window"), document.getElementById("notes-header"));
+        makeDraggable(document.getElementById("music-window"), document.getElementById("music-header"));
+        makeDraggable(document.getElementById("browser-window"), document.getElementById("browser-header"));
+    </script>
+</body>
+</html>
